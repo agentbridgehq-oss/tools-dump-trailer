@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dump Trailer Profit Calculator</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+  :root { --ink:#1f2d2b; --accent:#0e7c73; --accent-soft:#e4f2ed; --danger:#a23a2b; --danger-soft:#fbeae6; --muted:#5c6b66; --line:#dce5e1; --soft:#f4f8f6; --success:#2e7d5b; --success-soft:#e6f2ec; --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: var(--sans); color: var(--ink); background:#fbfdfc; padding:0; line-height:1.5; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 80px; }
+  header { margin-bottom: 24px; }
+  .back { display:inline-flex; align-items:center; gap:6px; margin-bottom:16px; font-size:13px; color: var(--accent); text-decoration: none; font-weight:600; }
+  .back:hover { text-decoration: underline; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; color: var(--ink); }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:18px; box-shadow:0 1px 2px rgba(0,0,0,.03); }
+  h2 { margin: 0 0 10px; font-size: 19px; color: var(--ink); }
+  .context { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .context strong { color: var(--ink); }
+  .grid { display:grid; grid-template-columns: 1fr; gap:14px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: 1fr 1fr; } }
+  label { display:block; font-size:12.5px; font-weight:600; margin-bottom:6px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  input { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff; }
+  input:focus { outline:2px solid var(--accent-soft); border-color: var(--accent); }
+  .hint { font-size:12px; color: var(--muted); margin-top:4px; }
+  .btn { width:100%; padding:13px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; font-size:15px; margin-top:6px; }
+  .btn:hover { background:#0a5f56; }
+  .btn:disabled { opacity:0.6; cursor:not-allowed; }
+  .btn.secondary { background:#fff; border:1px solid var(--line); color:var(--ink); margin-top:8px; }
+  .btn.secondary:hover { background:#f0f4f2; }
+  .result { margin-top:20px; padding:20px; border-radius:10px; display:none; border:1px solid #cde2dd; background:var(--accent-soft); animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .result.show { display:block; }
+  .result-head { margin-bottom:16px; }
+  .stat-box { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #cde2dd; }
+  .stat-box:last-child { border-bottom:none; }
+  .stat-label { font-size:13px; color: var(--muted); }
+  .stat-value { font-size:15px; font-weight:700; color: var(--ink); }
+  .net-row { margin-top:12px; padding-top:12px; border-top:2px solid var(--accent); }
+  .net-label { font-size:13px; color: var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .net-value { font-size:28px; font-weight:800; }
+  .verdict { display:inline-block; padding:4px 12px; border-radius:999px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-top:10px; }
+  .verdict.profit { background:var(--accent-soft); color:#0a5f56; border:1px solid #cde2dd; }
+  .verdict.loss { background:var(--danger-soft); color:var(--danger); border:1px solid #f2d8d4; }
+  .warning { margin-top:14px; font-size:13px; }
+  .warning.danger { color: var(--danger); font-weight:700; }
+  .warning.caution { color: #8a5c17; font-weight:700; }
+  .actions { margin-top:16px; padding-left:0; list-style:none; }
+  .actions li { margin-bottom:8px; font-size:13px; padding-left:20px; position:relative; }
+  .actions li::before { content:""; position:absolute; left:0; top:7px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .actions li strong { color: var(--ink); }
+  footer { margin-top:30px; font-size:12px; color: var(--muted); text-align:center; }
+  .loading { display:none; text-align:center; padding:14px; color: var(--muted); font-size:13px; }
+  .saved-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--success); font-weight:600; margin-top:8px; }
+  .saved-badge::before { content:"✓"; width:14px; height:14px; border-radius:50%; background:var(--success); color:#fff; font-size:10px; display:flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="../index.html">&larr; Back to all tools</a>
+    <h1>Dump Trailer Profit Calculator</h1>
+    <p class="sub">Know if a haul job is actually profitable — before you commit to it.</p>
+  </header>
+
+  <div class="card">
+    <h2>Job details</h2>
+    <p class="context">One missed landfill window can wipe out a whole day. These are your numbers — nothing here is an industry average.</p>
+    <div class="grid">
+      <div>
+        <label>Customer rate for the job ($)</label>
+        <input type="number" id="rate" value="450" min="0" step="any">
+        <div class="hint">What you&rsquo;re charging the customer</div>
+      </div>
+      <div>
+        <label>Round-trip distance (miles)</label>
+        <input type="number" id="distance" value="40" min="0" step="any">
+        <div class="hint">To the site and back to the landfill</div>
+      </div>
+      <div>
+        <label>Load time (minutes)</label>
+        <input type="number" id="loadTime" value="30" min="0" step="any">
+        <div class="hint">Time at the pickup site</div>
+      </div>
+      <div>
+        <label>Dump time (minutes)</label>
+        <input type="number" id="dumpTime" value="20" min="0" step="any">
+        <div class="hint">Time at the landfill</div>
+      </div>
+      <div>
+        <label>Landfill close time</label>
+        <input type="time" id="closeTime" value="17:00">
+        <div class="hint">When they stop accepting loads</div>
+      </div>
+      <div>
+        <label>Your arrival at landfill</label>
+        <input type="time" id="arrivalTime" value="16:45">
+        <div class="hint">When you expect to get there</div>
+      </div>
+    </div>
+    <button class="btn" id="calc">Calculate job profit</button>
+    <button class="btn secondary" id="reset">Reset defaults</button>
+    <div class="saved-badge" id="savedBadge" style="display:none;">Saved to this browser</div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-head">
+      <div class="stat-box"><span class="stat-label">Gross revenue</span><span class="stat-value" id="gross">$0</span></div>
+      <div class="stat-box"><span class="stat-label">Fuel cost</span><span class="stat-value" id="fuel">$0</span></div>
+      <div class="stat-box"><span class="stat-label">Deadhead + tolls</span><span class="stat-value" id="deadhead">$0</span></div>
+      <div class="stat-box"><span class="stat-label">Driver labor</span><span class="stat-value" id="labor">$0</span></div>
+      <div class="stat-box net-row"><span class="stat-label net-label">Net profit</span><span class="stat-value net-value" id="net">$0</span></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div id="landfillWarning" class="warning"></div>
+    <ol class="actions" id="actions"></ol>
+  </div>
+
+  <footer>
+    Your numbers stay in this browser. Nothing is sent anywhere unless you choose to deploy this on your own site.<br>
+    Part of the <a href="https://github.com/agentbridgehq-oss" target="_blank" rel="noopener noreferrer">agentbridgehq-oss</a> suite
+  </footer>
+</div>
+<script>
+(function(){
+  const el = id => document.getElementById(id);
+  const btn = el('calc');
+  const resetBtn = el('reset');
+  const result = el('result');
+  const verdict = el('verdict');
+  const warning = el('landfillWarning');
+  const actions = el('actions');
+  const savedBadge = el('savedBadge');
+
+  // Rule-of-thumb costs (editable by user in future versions)
+  const FUEL_PER_MILE = 0.45;   // diesel + wear per mile
+  const TOLL_ESTIMATE = 12;     // average round-trip tolls
+  const DRIVER_HOUR = 28;       // loaded labor rate per hour
+
+  const KEY = 'dumpTrailerJob_v1';
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return {};
+      const d = JSON.parse(raw);
+      return d;
+    } catch { return {}; }
+  }
+  function save(d) {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); savedBadge.style.display = 'inline-flex'; setTimeout(() => savedBadge.style.display = 'none', 1500); } catch {}
+  }
+
+  // Restore defaults if values exist
+  const saved = load();
+  if (saved.rate !== undefined) el('rate').value = saved.rate;
+  if (saved.distance !== undefined) el('distance').value = saved.distance;
+  if (saved.loadTime !== undefined) el('loadTime').value = saved.loadTime;
+  if (saved.dumpTime !== undefined) el('dumpTime').value = saved.dumpTime;
+  if (saved.closeTime !== undefined) el('closeTime').value = saved.closeTime;
+  if (saved.arrivalTime !== undefined) el('arrivalTime').value = saved.arrivalTime;
+
+  function timeToMinutes(t){
+    if (!t) return 0;
+    const parts = t.split(':').map(Number);
+    return parts[0] * 60 + parts[1];
+  }
+
+  function calc(){
+    const rate = Number(el('rate').value) || 0;
+    const distance = Number(el('distance').value) || 0;
+    const loadTime = Number(el('loadTime').value) || 0;
+    const dumpTime = Number(el('dumpTime').value) || 0;
+    const closeTime = el('closeTime').value;
+    const arrivalTime = el('arrivalTime').value;
+
+    const fuel = distance * FUEL_PER_MILE;
+    const deadhead = TOLL_ESTIMATE;
+    const driveMin = Math.round(distance / 45 * 60); // approx 45 mph average
+    const totalTimeMin = loadTime + dumpTime + driveMin;
+    const labor = (totalTimeMin / 60) * DRIVER_HOUR;
+    const totalCost = fuel + deadhead + labor;
+    const net = rate - totalCost;
+
+    el('gross').textContent = '$' + rate.toFixed(2);
+    el('fuel').textContent = '$' + fuel.toFixed(2);
+    el('deadhead').textContent = '$' + deadhead.toFixed(2);
+    el('labor').textContent = '$' + labor.toFixed(2);
+    el('net').textContent = '$' + net.toFixed(2);
+
+    verdict.textContent = net > 0 ? 'PROFITABLE' : 'LOSS';
+    verdict.className = 'verdict ' + (net > 0 ? 'profit' : 'loss');
+
+    warning.innerHTML = '';
+    actions.innerHTML = '';
+
+    if (closeTime && arrivalTime) {
+      const closeMin = timeToMinutes(closeTime);
+      const arriveMin = timeToMinutes(arrivalTime);
+      const buffer = closeMin - arriveMin - dumpTime;
+      if (buffer < 0) {
+        warning.innerHTML = '<span class="warning danger">You won&rsquo;t finish dumping before the landfill closes. You&rsquo;ll be turned away and lose the full job rate.</span>';
+      } else if (buffer < 30) {
+        warning.innerHTML = '<span class="warning caution">Less than 30 minutes of buffer after dumping. Any delay and you miss close time.</span>';
+      }
+    }
+
+    if (net > 0) {
+      actions.innerHTML = '<li><strong>Take the job.</strong> Net profit of $' + net.toFixed(2) + ' after all costs.</li>' +
+        '<li><strong>Document everything.</strong> Take photos at pickup and the dump site — protects you if the customer disputes the load.</li>' +
+        '<li><strong>Stack smart.</strong> If you&rsquo;re hauling backfill back, run the same math on the return leg.</li>';
+    } else {
+      actions.innerHTML = '<li><strong>Decline or renegotiate.</strong> This job loses $' + Math.abs(net).toFixed(2) + ' after fuel, tolls, and labor.</li>' +
+        '<li><strong>Counter-offer.</strong> To break even, the customer needs to pay at least $' + totalCost.toFixed(2) + '.</li>' +
+        '<li><strong>Combine loads.</strong> Pair this with a closer second job to spread the deadhead cost across two hauls.</li>';
+    }
+
+    result.className = 'result show';
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  btn.addEventListener('click', function(){
+    btn.disabled = true;
+    btn.textContent = 'Calculating…';
+    setTimeout(() => {
+      calc();
+      save({
+        rate: el('rate').value,
+        distance: el('distance').value,
+        loadTime: el('loadTime').value,
+        dumpTime: el('dumpTime').value,
+        closeTime: el('closeTime').value,
+        arrivalTime: el('arrivalTime').value
+      });
+      btn.disabled = false;
+      btn.textContent = 'Calculate job profit';
+    }, 150);
+  });
+
+  resetBtn.addEventListener('click', function(){
+    el('rate').value = '450';
+    el('distance').value = '40';
+    el('loadTime').value = '30';
+    el('dumpTime').value = '20';
+    el('closeTime').value = '17:00';
+    el('arrivalTime').value = '16:45';
+    result.className = 'result';
+    warning.innerHTML = '';
+    actions.innerHTML = '';
+    save({});
+  });
+
+  // Auto-calc on input change
+  [el('rate'), el('distance'), el('loadTime'), el('dumpTime'), el('closeTime'), el('arrivalTime')].forEach(input => {
+    input.addEventListener('input', () => {
+      result.className = 'result';
+      warning.innerHTML = '';
+      actions.innerHTML = '';
+    });
+  });
+})();
+</script>
+</body>
+</html>
