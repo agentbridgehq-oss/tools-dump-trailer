@@ -61,7 +61,7 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="back" href="../index.html">&larr; Back to all tools</a>
+    <a class="back" href="../landing/index.html" data-hub="tools-landing-page">&larr; Back to all tools</a>
     <h1>Dump Trailer Profit Calculator</h1>
     <p class="sub">Know if a haul job is actually profitable — before you commit to it.</p>
   </header>
@@ -262,6 +262,13 @@
     });
   });
 })();
+</script>
+<script>
+document.querySelectorAll('a[data-hub]').forEach(function(a){
+  if (location.hostname.endsWith('github.io')) {
+    a.href = 'https://' + location.hostname + '/' + a.getAttribute('data-hub') + '/';
+  }
+});
 </script>
 </body>
 </html>
